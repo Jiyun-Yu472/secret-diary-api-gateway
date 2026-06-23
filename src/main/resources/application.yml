@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: secret-diary-api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:18080/realms/secret-diary}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:18080/realms/secret-diary/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowed-origins:
+                  - ${FRONTEND_ORIGIN:http://127.0.0.1:5173}
+                  - http://localhost:5173
+                allowed-methods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowed-headers:
+                  - Authorization
+                  - Content-Type
+                  - X-Requested-With
+                exposed-headers:
+                  - Location
+                allow-credentials: true
+          routes:
+            - id: member-service
+              uri: ${MEMBER_SERVICE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/members/**
+              filters:
+                - RemoveRequestHeader=X-Member-Sub
+                - RemoveRequestHeader=X-Member-Username
+                - RemoveRequestHeader=X-Member-Email
+                - RemoveRequestHeader=X-Member-Roles
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
